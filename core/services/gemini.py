@@ -135,22 +135,22 @@ def analyze_meal(description: str = '', image_file=None, meal_type_label: str = 
     models_to_try = [model]
     for fallback in (
         'gemini-flash-lite-latest',
-        'gemini-2.5-flash-lite',
         'gemini-flash-latest',
+        'gemini-3.1-flash-lite-preview',
         'gemini-3-flash-preview',
     ):
         if fallback not in models_to_try:
             models_to_try.append(fallback)
 
     response = None
+    last_timeout = None
     for candidate_model in models_to_try:
         url = f'https://generativelanguage.googleapis.com/v1beta/models/{candidate_model}:generateContent'
         try:
-            response = requests.post(url, headers=headers, json=payload, timeout=12)
+            response = requests.post(url, headers=headers, json=payload, timeout=25)
         except requests.Timeout as exc:
-            raise GeminiAnalysisError(
-                'La consulta a Gemini tardó demasiado (timeout). Intenta de nuevo o usa el ingreso manual.'
-            ) from exc
+            last_timeout = exc
+            continue
         except requests.RequestException as exc:
             raise GeminiAnalysisError(
                 'No pudimos conectarnos con Gemini por un error de red. Revisa tu conexión o ingresa los datos manualmente.'
@@ -158,6 +158,11 @@ def analyze_meal(description: str = '', image_file=None, meal_type_label: str = 
 
         if response.status_code not in (404, 500, 502, 503, 504):
             break
+
+    if response is None:
+        raise GeminiAnalysisError(
+            'La consulta a Gemini tardó demasiado (timeout). Intenta de nuevo o usa el ingreso manual.'
+        ) from last_timeout
 
     if response.status_code in (401, 403):
         raise GeminiAnalysisError(
