@@ -1,11 +1,11 @@
 {% extends 'core/base.html' %}
 
-{% block title %}Registrar comida — KalixIA{% endblock %}
+{% block title %}Comidas — KalixIA{% endblock %}
 
 {% block content %}
 <div class="page-header">
-  <h1 class="page-title">Registrar comida</h1>
-  <p class="page-subtitle">Saca una foto, describe tu plato o elige una comida lista para tu objetivo.</p>
+  <h1 class="page-title">Comidas</h1>
+  <p class="page-subtitle">Escanea tu plato con IA, ingrésalo manual o elige opciones listas para tu meta.</p>
 </div>
 
 <div class="mode-tabs" role="tablist" aria-label="Modo de registro">
@@ -98,13 +98,23 @@
 </section>
 
 <section class="card">
-  <h2 class="card-title">Opciones recomendadas ({{ profile.get_goal_display }})</h2>
+  <h2 class="card-title">Catálogo de comidas ({{ profile.get_goal_display }})</h2>
   <p class="page-subtitle" style="margin-bottom:12px;">
-    Comidas chilenas listas en 1 toque, pensadas para tu meta de {{ profile.daily_calorie_target }} kcal.
+    Platos chilenos variados pensados para tu meta de <strong>{{ profile.daily_calorie_target }} kcal/día</strong>. Filtra por momento del día:
   </p>
-  <div class="quick-grid">
+
+  <div class="filter-chips" role="group" aria-label="Filtrar comidas por momento del día">
+    <button type="button" class="filter-chip is-active" onclick="filterMeals('all', this)">Todas</button>
+    <button type="button" class="filter-chip" onclick="filterMeals('breakfast', this)">Desayuno</button>
+    <button type="button" class="filter-chip" onclick="filterMeals('lunch', this)">Almuerzo</button>
+    <button type="button" class="filter-chip" onclick="filterMeals('once', this)">Once</button>
+    <button type="button" class="filter-chip" onclick="filterMeals('dinner', this)">Cena</button>
+    <button type="button" class="filter-chip" onclick="filterMeals('snack', this)">Snack</button>
+  </div>
+
+  <div class="quick-grid" id="meal-catalog-grid">
     {% for item in suggested_meals %}
-      <div class="quick-card">
+      <div class="quick-card" data-meal-type="{{ item.meal_type }}">
         <div class="quick-info">
           <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:4px;">
             <span class="badge badge-accent">{{ item.meal_type_label }}</span>
@@ -114,6 +124,7 @@
           <div class="quick-meta">
             {{ item.calories }} kcal · P {{ item.protein_g }}g · C {{ item.carbs_g }}g · G {{ item.fat_g }}g
           </div>
+          <div style="font-size:0.79rem; color:var(--text-muted); margin-top:4px;">{{ item.comment }}</div>
         </div>
         <form method="post" action="{% url 'core:meal_quick_add' item.slug %}" style="margin:0;">
           {% csrf_token %}
@@ -131,6 +142,18 @@ function switchMealMode(mode) {
   document.getElementById('panel-manual').classList.toggle('is-hidden', !isManual);
   document.getElementById('tab-ai').classList.toggle('is-active', !isManual);
   document.getElementById('tab-manual').classList.toggle('is-active', isManual);
+}
+
+function filterMeals(type, btn) {
+  var chips = document.querySelectorAll('.filter-chip');
+  chips.forEach(function (c) { c.classList.remove('is-active'); });
+  btn.classList.add('is-active');
+
+  var cards = document.querySelectorAll('#meal-catalog-grid .quick-card');
+  cards.forEach(function (card) {
+    var show = type === 'all' || card.getAttribute('data-meal-type') === type;
+    card.classList.toggle('is-hidden', !show);
+  });
 }
 </script>
 {% endblock %}

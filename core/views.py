@@ -323,7 +323,6 @@ def plan_view(request):
         {
             'profile': profile,
             'plan': plan,
-            'suggested_meals': get_suggested_meals(profile.goal),
             'active_tab': 'plan',
         },
     )

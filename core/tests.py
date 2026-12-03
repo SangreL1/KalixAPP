@@ -217,15 +217,22 @@ class AppFlowTests(TestCase):
                 self.assertRedirects(resp, reverse('core:today'))
                 self.assertTrue(MealEntry.objects.filter(dish_name='Té con pan con palta', source='ai').exists())
 
-        # 6. Plan (incluye caminata, comidas sugeridas y rutinas A/B)
+        # 6. Plan (incluye caminata, guía gráfica, Bajar la panza y rutinas A/B, sin comidas)
         resp = self.client.get(reverse('core:plan'))
         self.assertEqual(resp.status_code, 200)
         self.assertContains(resp, 'Caminata diaria')
         self.assertContains(resp, 'Rutina A')
         self.assertContains(resp, 'Rutina B')
-        self.assertContains(resp, 'Ideas de comidas para tu objetivo')
+        self.assertContains(resp, 'Bajar la panza')
+        self.assertContains(resp, '<svg viewBox="0 0 120 90"')
+        self.assertNotContains(resp, 'Ideas de comidas para tu objetivo')
 
-        # 6b. Registro rápido de comida sugerida en 1 toque
+        # 6b. Sección Comidas muestra catálogo variado y registro rápido en 1 toque
+        resp = self.client.get(reverse('core:meal_add'))
+        self.assertEqual(resp.status_code, 200)
+        self.assertContains(resp, 'Catálogo de comidas')
+        self.assertContains(resp, 'Charquicán liviano')
+
         resp = self.client.post(reverse('core:meal_quick_add', args=['lose-yogur-frutillas']))
         self.assertRedirects(resp, reverse('core:today'))
         self.assertTrue(MealEntry.objects.filter(dish_name__icontains='Yogur griego').exists())

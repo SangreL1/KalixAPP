@@ -1,10 +1,11 @@
 {% extends 'core/base.html' %}
+{% load exercise_svg %}
 
-{% block title %}Plan — KalixIA{% endblock %}
+{% block title %}Plan y Ejercicios — KalixIA{% endblock %}
 
 {% block content %}
 <div class="page-header">
-  <h1 class="page-title">Tu Plan</h1>
+  <h1 class="page-title">Tu Plan de Entrenamiento</h1>
   <p class="page-subtitle">
     Objetivo: <strong>{{ profile.get_goal_display }}</strong> · {{ profile.training_days }} días/semana · {{ profile.get_equipment_display }}
   </p>
@@ -21,11 +22,11 @@
 
 <section class="card card-pine">
   <div class="stat-grid">
-    <div class="stat-box" style="background:rgba(255,255,255,0.78); border:1px solid #d1fae5;">
+    <div class="stat-box" style="background:rgba(255,255,255,0.82); border:1px solid #d1fae5;">
       <div class="stat-val">{{ profile.daily_calorie_target }} kcal</div>
       <div class="stat-label">Meta diaria (TDEE {{ profile.tdee }})</div>
     </div>
-    <div class="stat-box" style="background:rgba(255,255,255,0.78); border:1px solid #d1fae5;">
+    <div class="stat-box" style="background:rgba(255,255,255,0.82); border:1px solid #d1fae5;">
       <div class="stat-val">{{ profile.daily_protein_target_g }} g</div>
       <div class="stat-label">Proteína (1,8 g/kg)</div>
     </div>
@@ -41,31 +42,6 @@
   </ul>
 </section>
 
-<section class="card">
-  <h2 class="card-title">Ideas de comidas para tu objetivo</h2>
-  <p class="page-subtitle" style="margin-bottom:12px;">
-    Opciones prácticas orientadas a <strong>{{ profile.get_goal_display|lower }}</strong>. Agrégalas a Hoy en 1 toque:
-  </p>
-  <div class="quick-grid">
-    {% for item in suggested_meals %}
-      <div class="quick-card">
-        <div class="quick-info">
-          <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:4px;">
-            <span class="badge badge-accent">{{ item.meal_type_label }}</span>
-            <span class="badge badge-pine">{{ item.tag }}</span>
-          </div>
-          <div class="quick-title">{{ item.dish_name }}</div>
-          <div class="quick-meta">{{ item.calories }} kcal · {{ item.protein_g }}g prot</div>
-        </div>
-        <form method="post" action="{% url 'core:meal_quick_add' item.slug %}" style="margin:0;">
-          {% csrf_token %}
-          <button type="submit" class="quick-btn">+ Hoy</button>
-        </form>
-      </div>
-    {% endfor %}
-  </div>
-</section>
-
 {% if plan.walking %}
 <section class="card" style="border-left:5px solid var(--accent);">
   <h2 class="card-title">{{ plan.walking.title }}</h2>
@@ -73,6 +49,43 @@
   <p style="margin:0; color:var(--text-muted);">{{ plan.walking.details }}</p>
 </section>
 {% endif %}
+
+<section class="card">
+  <h2 class="card-title">Ejercicios por objetivo (Guía gráfica)</h2>
+  <p class="page-subtitle" style="margin-bottom:12px;">
+    Elige la zona que quieres reforzar al final de tu rutina o en días libres:
+  </p>
+
+  <div class="filter-chips" role="tablist" aria-label="Zonas de entrenamiento">
+    {% for block in plan.targeted_blocks %}
+      <button
+        type="button"
+        class="filter-chip {% if forloop.first %}is-active{% endif %}"
+        onclick="switchZone('{{ block.id }}', this)"
+      >
+        {{ block.title }}
+      </button>
+    {% endfor %}
+  </div>
+
+  {% for block in plan.targeted_blocks %}
+    <div id="zone-{{ block.id }}" class="zone-panel {% if not forloop.first %}is-hidden{% endif %}">
+      <p style="font-size:0.88rem; color:var(--text-muted); margin:0 0 10px;">{{ block.subtitle }}</p>
+      {% for ex in block.exercises %}
+        <div class="ex-card">
+          <div class="ex-figure">
+            {% exercise_diagram ex.svg %}
+          </div>
+          <div>
+            <div class="exercise-name">{{ ex.name }}</div>
+            <div class="exercise-meta">{{ ex.sets }} series × {{ ex.reps }} · Descanso: {{ ex.rest }}</div>
+            <div class="exercise-note">{{ ex.note }}</div>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  {% endfor %}
+</section>
 
 <section class="card">
   <h2 class="card-title">Distribución semanal (Rutinas A / B)</h2>
@@ -96,10 +109,16 @@
 <section class="card">
   <h2 class="card-title">Rutina A — Empuje, Cuádriceps y Core</h2>
   {% for ex in plan.routine_a %}
-    <div class="exercise-item">
-      <div class="exercise-name">{{ ex.name }}</div>
-      <div class="exercise-meta">{{ ex.sets }} series × {{ ex.reps }} · Descanso: {{ ex.rest }}</div>
-      <div class="exercise-note">{{ ex.note }}</div>
+    <div class="ex-card">
+      <div class="ex-figure">
+        {% exercise_diagram ex.svg %}
+      </div>
+      <div>
+        <span class="badge badge-pine" style="margin-bottom:4px;">{{ ex.zone }}</span>
+        <div class="exercise-name">{{ ex.name }}</div>
+        <div class="exercise-meta">{{ ex.sets }} series × {{ ex.reps }} · Descanso: {{ ex.rest }}</div>
+        <div class="exercise-note">{{ ex.note }}</div>
+      </div>
     </div>
   {% endfor %}
 </section>
@@ -107,10 +126,16 @@
 <section class="card">
   <h2 class="card-title">Rutina B — Cadena posterior y Brazos</h2>
   {% for ex in plan.routine_b %}
-    <div class="exercise-item">
-      <div class="exercise-name">{{ ex.name }}</div>
-      <div class="exercise-meta">{{ ex.sets }} series × {{ ex.reps }} · Descanso: {{ ex.rest }}</div>
-      <div class="exercise-note">{{ ex.note }}</div>
+    <div class="ex-card">
+      <div class="ex-figure">
+        {% exercise_diagram ex.svg %}
+      </div>
+      <div>
+        <span class="badge badge-accent" style="margin-bottom:4px;">{{ ex.zone }}</span>
+        <div class="exercise-name">{{ ex.name }}</div>
+        <div class="exercise-meta">{{ ex.sets }} series × {{ ex.reps }} · Descanso: {{ ex.rest }}</div>
+        <div class="exercise-note">{{ ex.note }}</div>
+      </div>
     </div>
   {% endfor %}
 </section>
@@ -123,4 +148,17 @@
     {% endfor %}
   </ul>
 </section>
+
+<script>
+function switchZone(zoneId, btn) {
+  document.querySelectorAll('.zone-panel').forEach(function (p) {
+    p.classList.add('is-hidden');
+  });
+  document.getElementById('zone-' + zoneId).classList.remove('is-hidden');
+
+  var chips = btn.parentElement.querySelectorAll('.filter-chip');
+  chips.forEach(function (c) { c.classList.remove('is-active'); });
+  btn.classList.add('is-active');
+}
+</script>
 {% endblock %}
