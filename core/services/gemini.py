@@ -75,20 +75,23 @@ def analyze_meal(description: str = '', image_file=None, meal_type_label: str = 
 
     parts = []
     prompt_context = (
-        'Eres un nutricionista experto en alimentación chilena. Analiza la imagen y/o descripción '
-        'para estimar con precisión calorías y macronutrientes.\n'
+        'Eres un nutricionista experto en alimentación chilena y lectura de etiquetas nutricionales. '
+        'Analiza la imagen y/o descripción para estimar con la máxima precisión posible.\n'
         'Reglas clave:\n'
-        '1. Si ves agua, té sin azúcar, café solo, mate sin azúcar o bebida zero/light, '
+        '1. PRIORIDAD ETIQUETA/ENVASE: Si en la foto se ve un envase con tabla nutricional o datos de calorías '
+        '(ej. "por 1 porción", "por envase", "kcal"), LEE CON EXACTITUD los valores impresos y úsalos '
+        'tal cual para la porción/envase completo mostrado, sin inventar ni inflar números.\n'
+        '2. Si conoces la marca y producto chileno exacto del envase aunque la tabla no se lea entera, '
+        'usa su información nutricional oficial real (ej. yogures Soprole/Colun/Nestlé suelen tener 65-90 kcal por unidad).\n'
+        '3. Si ves agua, té sin azúcar, café solo, mate sin azúcar o bebida zero/light, '
         'es un alimento válido con 0 kcal (proteina_g: 0, carbos_g: 0, grasa_g: 0).\n'
-        '2. Si no se indica cantidad exacta, usa porciones estándar chilenas: '
-        '1 marraqueta entera = 2 mitades (~100 g, ~270 kcal), 1 hallulla (~90 g, ~260 kcal), '
-        '1 cucharada de palta (~30 g, ~50 kcal), 1 plato hondo de cazuela (~380-450 kcal), '
-        '1 empanada de horno mediana (~450-550 kcal), 1 completo italiano (~550-650 kcal).\n'
-        '3. Evalúa el tamaño del plato, aceites visibles, salsas, queso o acompañamientos en la foto.\n'
-        '4. Responde EXCLUSIVAMENTE un objeto JSON válido con estas claves exactas: '
+        '4. Para platos caseros sin etiqueta ni gramos, usa porciones estándar chilenas '
+        '(1 marraqueta entera = ~270 kcal, 1 hallulla = ~260 kcal, 1 cda palta = ~50 kcal, '
+        '1 plato hondo cazuela = ~380-450 kcal, 1 empanada horno = ~450-550 kcal).\n'
+        '5. Responde EXCLUSIVAMENTE un objeto JSON válido con estas claves exactas: '
         '{"plato": string, "kcal": integer, "proteina_g": number, '
         '"carbos_g": number, "grasa_g": number, "comentario": string}.\n'
-        '5. En "comentario" da una observación práctica y amigable en español de Chile (máx. 2 frases).'
+        '6. En "comentario" indica brevemente si leíste la etiqueta/marca o qué porción estimaste (máx. 2 frases en español de Chile).'
     )
     if meal_type_label:
         prompt_context += f' Momento del día: {meal_type_label}.'
@@ -127,8 +130,8 @@ def analyze_meal(description: str = '', image_file=None, meal_type_label: str = 
         'contents': [{'parts': parts}],
         'generationConfig': {
             'responseMimeType': 'application/json',
-            'temperature': 0.2,
-            'maxOutputTokens': 250,
+            'temperature': 0.1,
+            'maxOutputTokens': 300,
         },
     }
 
