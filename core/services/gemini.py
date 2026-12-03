@@ -110,8 +110,10 @@ def analyze_meal(description: str = '', image_file=None, meal_type_label: str = 
             }
         })
 
-    model = getattr(settings, 'GEMINI_MODEL', 'gemini-2.5-flash') or 'gemini-2.5-flash'
-    url = f'https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent'
+    model = (getattr(settings, 'GEMINI_MODEL', 'gemini-2.5-flash') or 'gemini-2.5-flash').strip()
+    if model.startswith('models/'):
+        model = model[len('models/'):]
+
     headers = {
         'Content-Type': 'application/json',
         'x-goog-api-key': api_key,
@@ -124,16 +126,27 @@ def analyze_meal(description: str = '', image_file=None, meal_type_label: str = 
         },
     }
 
-    try:
-        response = requests.post(url, headers=headers, json=payload, timeout=20)
-    except requests.Timeout as exc:
-        raise GeminiAnalysisError(
-            'La consulta a Gemini tardó demasiado (timeout). Intenta de nuevo o usa el ingreso manual.'
-        ) from exc
-    except requests.RequestException as exc:
-        raise GeminiAnalysisError(
-            'No pudimos conectarnos con Gemini por un error de red. Revisa tu conexión o ingresa los datos manualmente.'
-        ) from exc
+    models_to_try = [model]
+    for fallback in ('gemini-2.5-flash', 'gemini-flash-latest'):
+        if fallback not in models_to_try:
+            models_to_try.append(fallback)
+
+    response = None
+    for candidate_model in models_to_try:
+        url = f'https://generativelanguage.googleapis.com/v1beta/models/{candidate_model}:generateContent'
+        try:
+            response = requests.post(url, headers=headers, json=payload, timeout=20)
+        except requests.Timeout as exc:
+            raise GeminiAnalysisError(
+                'La consulta a Gemini tardó demasiado (timeout). Intenta de nuevo o usa el ingreso manual.'
+            ) from exc
+        except requests.RequestException as exc:
+            raise GeminiAnalysisError(
+                'No pudimos conectarnos con Gemini por un error de red. Revisa tu conexión o ingresa los datos manualmente.'
+            ) from exc
+
+        if response.status_code != 404:
+            break
 
     if response.status_code in (401, 403):
         raise GeminiAnalysisError(
