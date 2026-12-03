@@ -115,7 +115,7 @@ def analyze_meal(description: str = '', image_file=None, meal_type_label: str = 
             }
         })
 
-    model = (getattr(settings, 'GEMINI_MODEL', 'gemini-2.5-flash') or 'gemini-2.5-flash').strip()
+    model = (getattr(settings, 'GEMINI_MODEL', 'gemini-flash-lite-latest') or 'gemini-flash-lite-latest').strip()
     if model.startswith('models/'):
         model = model[len('models/'):]
 
@@ -128,15 +128,15 @@ def analyze_meal(description: str = '', image_file=None, meal_type_label: str = 
         'generationConfig': {
             'responseMimeType': 'application/json',
             'temperature': 0.2,
+            'maxOutputTokens': 250,
         },
     }
 
     models_to_try = [model]
     for fallback in (
-        'gemini-2.5-flash',
+        'gemini-flash-lite-latest',
         'gemini-2.5-flash-lite',
         'gemini-flash-latest',
-        'gemini-flash-lite-latest',
         'gemini-3-flash-preview',
     ):
         if fallback not in models_to_try:
@@ -146,7 +146,7 @@ def analyze_meal(description: str = '', image_file=None, meal_type_label: str = 
     for candidate_model in models_to_try:
         url = f'https://generativelanguage.googleapis.com/v1beta/models/{candidate_model}:generateContent'
         try:
-            response = requests.post(url, headers=headers, json=payload, timeout=20)
+            response = requests.post(url, headers=headers, json=payload, timeout=12)
         except requests.Timeout as exc:
             raise GeminiAnalysisError(
                 'La consulta a Gemini tardó demasiado (timeout). Intenta de nuevo o usa el ingreso manual.'

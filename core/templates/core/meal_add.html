@@ -68,7 +68,7 @@
       {% endif %}
     </div>
 
-    <button type="submit" class="btn btn-primary btn-block">Analizar y guardar comida</button>
+    <button type="submit" id="ai-submit-btn" class="btn btn-primary btn-block">Analizar y guardar comida</button>
   </form>
 </section>
 
@@ -175,7 +175,7 @@ function filterMeals(type, btn) {
     reader.onload = function (ev) {
       var img = new Image();
       img.onload = function () {
-        var maxSide = 1024;
+        var maxSide = 768;
         var w = img.width;
         var h = img.height;
         if (w > maxSide || h > maxSide) {
@@ -199,12 +199,21 @@ function filterMeals(type, btn) {
           dt.items.add(optimized);
           input.files = dt.files;
           statusEl.textContent = 'Foto optimizada: ' + Math.round(optimized.size / 1024) + ' KB';
-        }, 'image/jpeg', 0.75);
+        }, 'image/jpeg', 0.7);
       };
       img.src = ev.target.result;
     };
     reader.readAsDataURL(file);
   });
+
+  var aiForm = document.querySelector('#panel-ai form');
+  var submitBtn = document.getElementById('ai-submit-btn');
+  if (aiForm && submitBtn) {
+    aiForm.addEventListener('submit', function () {
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Analizando plato con IA...';
+    });
+  }
 })();
 </script>
 {% endblock %}
