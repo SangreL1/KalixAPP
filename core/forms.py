@@ -4,7 +4,7 @@ from django.contrib.auth.forms import AuthenticationForm, UserCreationForm
 from django.utils import timezone
 
 from .models import MealEntry, UserProfile, WeightLog
-from .services.gemini import MAX_IMAGE_BYTES
+from .services.gemini import ALLOWED_IMAGE_TYPES, EXTENSION_MIME_MAP, MAX_IMAGE_BYTES
 
 User = get_user_model()
 
@@ -85,7 +85,7 @@ class MealAIForm(forms.Form):
             }
         ),
     )
-    photo = forms.ImageField(
+    photo = forms.FileField(
         label='Foto del plato (opcional)',
         required=False,
         widget=forms.ClearableFileInput(
@@ -98,9 +98,19 @@ class MealAIForm(forms.Form):
 
     def clean_photo(self):
         photo = self.cleaned_data.get('photo')
-        if photo and photo.size > MAX_IMAGE_BYTES:
+        if not photo:
+            return photo
+        if photo.size > MAX_IMAGE_BYTES:
             raise forms.ValidationError(
                 'La imagen supera el máximo de 5 MB. Elige una foto más liviana.'
+            )
+        content_type = (getattr(photo, 'content_type', '') or '').lower().strip()
+        name = (getattr(photo, 'name', '') or '').lower()
+        valid_mime = content_type in ALLOWED_IMAGE_TYPES
+        valid_ext = any(name.endswith(ext) for ext in EXTENSION_MIME_MAP)
+        if not (valid_mime or valid_ext):
+            raise forms.ValidationError(
+                'Formato de imagen no compatible. Usa JPG, PNG o WebP.'
             )
         return photo
 
