@@ -1,0 +1,34 @@
+{% extends 'core/base.html' %}
+
+{% block title %}Editar comida — KalixIA{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1 class="page-title">Editar comida</h1>
+  <p class="page-subtitle">Ajusta las calorías, porciones o macros si lo necesitas.</p>
+</div>
+
+<div class="card">
+  <form method="post" novalidate>
+    {% csrf_token %}
+    {% if form.non_field_errors %}
+      <div class="alert alert-danger" role="alert">
+        {{ form.non_field_errors|striptags }}
+      </div>
+    {% endif %}
+
+    {% for field in form %}
+      <div class="form-group">
+        <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+        {{ field }}
+        {% if field.errors %}
+          <div class="field-error">{{ field.errors|striptags }}</div>
+        {% endif %}
+      </div>
+    {% endfor %}
+
+    <button type="submit" class="btn btn-primary btn-block">Guardar cambios</button>
+    <a href="{% url 'core:today' %}" class="btn btn-outline btn-block" style="margin-top:10px;">Cancelar</a>
+  </form>
+</div>
+{% endblock %}

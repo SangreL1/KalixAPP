@@ -1,0 +1,144 @@
+{% extends 'core/base.html' %}
+
+{% block title %}Hoy — KalixIA{% endblock %}
+
+{% block content %}
+<div class="page-header" style="display:flex; justify-content:space-between; align-items:flex-start; gap:10px;">
+  <div>
+    <h1 class="page-title">Hola, {{ user.first_name|default:user.username }}</h1>
+    <p class="page-subtitle">{{ today|date:"l d \d\e F" }} · {{ profile.get_goal_display }}</p>
+  </div>
+  <span class="badge badge-pine">IMC {{ profile.bmi }} · {{ profile.bmi_category_label }}</span>
+</div>
+
+<section class="card hero-ring-card" aria-label="Resumen de calorías de hoy">
+  <div class="ring-wrap">
+    <svg class="ring-svg" viewBox="0 0 210 210" role="img" aria-label="Progreso de calorías">
+      <circle class="ring-track" cx="105" cy="105" r="{{ ring_radius }}"></circle>
+      <circle
+        class="ring-progress {% if is_over_budget %}is-over{% endif %}"
+        cx="105"
+        cy="105"
+        r="{{ ring_radius }}"
+        stroke-dasharray="{{ ring_circumference }}"
+        stroke-dashoffset="{{ ring_offset }}"
+      ></circle>
+    </svg>
+    <div class="ring-center">
+      {% if is_over_budget %}
+        <span class="ring-number is-over">+{{ calories_over_by }}</span>
+        <span class="ring-label">kcal sobre tu meta</span>
+      {% else %}
+        <span class="ring-number">{{ calories_remaining }}</span>
+        <span class="ring-label">kcal restantes</span>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="ring-summary">
+    <div>
+      <div class="ring-summary-val">{{ calorie_target }}</div>
+      <div class="ring-summary-lbl">Meta kcal</div>
+    </div>
+    <div>
+      <div class="ring-summary-val">{{ calories_consumed }}</div>
+      <div class="ring-summary-lbl">Consumidas</div>
+    </div>
+    <div>
+      <div class="ring-summary-val">{{ calories_remaining }}</div>
+      <div class="ring-summary-lbl">Restantes</div>
+    </div>
+  </div>
+</section>
+
+<section class="macro-grid" aria-label="Macronutrientes de hoy">
+  <div class="macro-card">
+    <div class="macro-val">{{ protein_total }} g</div>
+    <div class="macro-sub">de {{ protein_target }} g</div>
+    <div class="macro-name">Proteína</div>
+    <div class="progress-bar" role="progressbar" aria-valuenow="{{ protein_pct }}" aria-valuemin="0" aria-valuemax="100">
+      <div class="progress-fill is-protein" style="width: {{ protein_pct }}%;"></div>
+    </div>
+  </div>
+  <div class="macro-card">
+    <div class="macro-val">{{ carbs_total }} g</div>
+    <div class="macro-sub">de {{ carbs_target }} g</div>
+    <div class="macro-name">Carbos</div>
+    <div class="progress-bar" role="progressbar" aria-valuenow="{{ carbs_pct }}" aria-valuemin="0" aria-valuemax="100">
+      <div class="progress-fill is-carbs" style="width: {{ carbs_pct }}%;"></div>
+    </div>
+  </div>
+  <div class="macro-card">
+    <div class="macro-val">{{ fat_total }} g</div>
+    <div class="macro-sub">de {{ fat_target }} g</div>
+    <div class="macro-name">Grasas</div>
+    <div class="progress-bar" role="progressbar" aria-valuenow="{{ fat_pct }}" aria-valuemin="0" aria-valuemax="100">
+      <div class="progress-fill is-fat" style="width: {{ fat_pct }}%;"></div>
+    </div>
+  </div>
+</section>
+
+<section class="card">
+  <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:12px;">
+    <h2 class="card-title" style="margin:0;">Comidas de hoy</h2>
+    <a href="{% url 'core:meal_add' %}" class="btn btn-primary" style="min-height:42px; padding:8px 14px; font-size:0.88rem;">+ Escanear / Agregar</a>
+  </div>
+
+  {% if meals %}
+    <div class="meal-list">
+      {% for meal in meals %}
+        <article class="meal-item">
+          <div class="meal-top">
+            <div>
+              <span class="badge badge-accent" style="margin-bottom:5px;">{{ meal.get_meal_type_display }}</span>
+              <div class="meal-name">{{ meal.dish_name }}</div>
+            </div>
+            <div class="meal-kcal">{{ meal.calories }} kcal</div>
+          </div>
+          <div class="meal-macros">
+            <span class="macro-dot">P {{ meal.protein_g }}g</span>
+            <span class="macro-dot">C {{ meal.carbs_g }}g</span>
+            <span class="macro-dot">G {{ meal.fat_g }}g</span>
+          </div>
+          {% if meal.ai_comment %}
+            <p class="meal-comment">{{ meal.ai_comment }}</p>
+          {% endif %}
+          <div class="meal-actions">
+            <a href="{% url 'core:meal_edit' meal.pk %}" class="btn btn-outline">Editar</a>
+            <form method="post" action="{% url 'core:meal_delete' meal.pk %}" style="margin:0;">
+              {% csrf_token %}
+              <button type="submit" class="btn btn-danger-ghost">Borrar</button>
+            </form>
+          </div>
+        </article>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="empty-state">
+      <p style="margin:0 0 12px;">Aún no registras comidas hoy. Sube una foto, describe tu plato o usa una opción rápida abajo.</p>
+      <a href="{% url 'core:meal_add' %}" class="btn btn-primary">Registrar mi primera comida</a>
+    </div>
+  {% endif %}
+</section>
+
+<section class="card">
+  <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:10px;">
+    <h2 class="card-title" style="margin:0;">Registro rápido para tu plan</h2>
+    <a href="{% url 'core:meal_add' %}" style="font-size:0.85rem; font-weight:700;">Ver todas</a>
+  </div>
+  <div class="quick-grid">
+    {% for item in quick_meals %}
+      <div class="quick-card">
+        <div class="quick-info">
+          <div class="quick-title">{{ item.dish_name }}</div>
+          <div class="quick-meta">{{ item.meal_type_label }} · {{ item.calories }} kcal · {{ item.protein_g }}g prot</div>
+        </div>
+        <form method="post" action="{% url 'core:meal_quick_add' item.slug %}" style="margin:0;">
+          {% csrf_token %}
+          <button type="submit" class="quick-btn">+ Agregar</button>
+        </form>
+      </div>
+    {% endfor %}
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,52 @@
+{% extends 'core/base.html' %}
+
+{% block title %}{% if is_new %}Configura tu perfil{% else %}Editar perfil{% endif %} — KalixIA{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1 class="page-title">{% if is_new %}Armemos tu plan{% else %}Tu perfil{% endif %}</h1>
+  <p class="page-subtitle">Con estos datos calculamos tu IMC, calorías diarias, proteína y rutina en casa.</p>
+</div>
+
+{% if profile %}
+<div class="card card-pine">
+  <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
+    <div>
+      <div class="muted" style="font-size:0.85rem;">Tus metas actuales</div>
+      <div class="font-display" style="font-size:1.4rem; font-weight:800;">
+        {{ profile.daily_calorie_target }} kcal/día · {{ profile.daily_protein_target_g }} g proteína
+      </div>
+    </div>
+    <span class="badge badge-accent">IMC {{ profile.bmi }} ({{ profile.bmi_category_label }})</span>
+  </div>
+</div>
+{% endif %}
+
+<div class="card">
+  <form method="post" novalidate>
+    {% csrf_token %}
+    {% if form.non_field_errors %}
+      <div class="alert alert-danger" role="alert">
+        {{ form.non_field_errors|striptags }}
+      </div>
+    {% endif %}
+
+    {% for field in form %}
+      <div class="form-group">
+        <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+        {{ field }}
+        {% if field.errors %}
+          <div class="field-error">{{ field.errors|striptags }}</div>
+        {% endif %}
+      </div>
+    {% endfor %}
+
+    <button type="submit" class="btn btn-primary btn-block">
+      {% if is_new %}Guardar y calcular mis metas{% else %}Guardar cambios{% endif %}
+    </button>
+    {% if not is_new %}
+      <a href="{% url 'core:today' %}" class="btn btn-outline btn-block" style="margin-top:10px;">Volver a Hoy</a>
+    {% endif %}
+  </form>
+</div>
+{% endblock %}

@@ -1,0 +1,112 @@
+{% extends 'core/base.html' %}
+
+{% block title %}Progreso — KalixIA{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1 class="page-title">Tu Progreso</h1>
+  <p class="page-subtitle">Sigue tu peso y las calorías de los últimos 7 días.</p>
+</div>
+
+<section class="card">
+  <div class="stat-grid">
+    <div class="stat-box">
+      <div class="stat-val">{{ latest_weight }} kg</div>
+      <div class="stat-label">Peso actual</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-val">{{ profile.goal_weight_kg }} kg</div>
+      <div class="stat-label">Peso meta</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-val">
+        {% if weight_change > 0 %}+{% endif %}{{ weight_change }} kg
+      </div>
+      <div class="stat-label">Cambio desde el inicio ({{ start_weight }} kg)</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-val">
+        {% if kg_remaining == 0 %}¡Meta!{% else %}{{ kg_remaining }} kg{% endif %}
+      </div>
+      <div class="stat-label">
+        {% if kg_remaining == 0 %}
+          Alcanzaste tu peso meta
+        {% elif kg_diff > 0 %}
+          Por bajar para tu meta
+        {% else %}
+          Por subir para tu meta
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="card">
+  <h2 class="card-title">Calorías de los últimos 7 días</h2>
+  <div class="chart-box" role="img" aria-label="Gráfico de calorías de los últimos 7 días">
+    <div class="chart-target-line" style="bottom: {{ target_line_pct }}%;">
+      <span class="chart-target-tag">Meta {{ calorie_target }}</span>
+    </div>
+    {% for bar in weekly_bars %}
+      <div class="chart-col">
+        <span class="chart-val">{% if bar.kcal > 0 %}{{ bar.kcal }}{% else %}—{% endif %}</span>
+        <div
+          class="chart-bar {% if bar.kcal == 0 %}is-empty{% elif bar.is_over %}is-over{% endif %}"
+          style="height: {{ bar.height_pct }}%;"
+          title="{{ bar.date|date:'d/m' }}: {{ bar.kcal }} kcal"
+        ></div>
+      </div>
+    {% endfor %}
+  </div>
+  <div class="chart-labels">
+    {% for bar in weekly_bars %}
+      <div class="chart-day {% if bar.is_today %}is-today{% endif %}">{{ bar.label }}</div>
+    {% endfor %}
+  </div>
+</section>
+
+<section class="card">
+  <h2 class="card-title">Registrar peso del día</h2>
+  <form method="post" novalidate>
+    {% csrf_token %}
+    {% if form.non_field_errors %}
+      <div class="alert alert-danger" role="alert">
+        {{ form.non_field_errors|striptags }}
+      </div>
+    {% endif %}
+
+    {% for field in form %}
+      <div class="form-group">
+        <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+        {{ field }}
+        {% if field.errors %}
+          <div class="field-error">{{ field.errors|striptags }}</div>
+        {% endif %}
+      </div>
+    {% endfor %}
+
+    <button type="submit" class="btn btn-primary btn-block">Guardar peso</button>
+  </form>
+</section>
+
+<section class="card">
+  <h2 class="card-title">Historial de peso</h2>
+  {% if logs %}
+    <div class="meal-list">
+      {% for log in logs %}
+        <div class="schedule-row">
+          <div>
+            <strong>{{ log.date|date:"d/m/Y" }}</strong>
+            {% if log.note %}<div style="font-size:0.84rem; color:var(--text-muted);">{{ log.note }}</div>{% endif %}
+          </div>
+          <span class="badge badge-pine">{{ log.weight_kg }} kg</span>
+        </div>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="empty-state">
+      Aún no tienes registros de peso. Usa el formulario de arriba para guardar el primero.
+    </div>
+  {% endif %}
+</section>
+{% endblock %}

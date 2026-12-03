@@ -1,0 +1,136 @@
+{% extends 'core/base.html' %}
+
+{% block title %}Registrar comida — KalixIA{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1 class="page-title">Registrar comida</h1>
+  <p class="page-subtitle">Saca una foto, describe tu plato o elige una comida lista para tu objetivo.</p>
+</div>
+
+<div class="mode-tabs" role="tablist" aria-label="Modo de registro">
+  <button
+    type="button"
+    id="tab-ai"
+    class="mode-tab {% if active_mode != 'manual' %}is-active{% endif %}"
+    onclick="switchMealMode('ai')"
+  >
+    Calcular con IA
+  </button>
+  <button
+    type="button"
+    id="tab-manual"
+    class="mode-tab {% if active_mode == 'manual' %}is-active{% endif %}"
+    onclick="switchMealMode('manual')"
+  >
+    Ingreso manual
+  </button>
+</div>
+
+<section id="panel-ai" class="card {% if active_mode == 'manual' %}is-hidden{% endif %}">
+  <h2 class="card-title">Escaneo o descripción con Gemini</h2>
+  <form method="post" enctype="multipart/form-data" novalidate>
+    {% csrf_token %}
+    <input type="hidden" name="action" value="ai">
+
+    {% if ai_form.non_field_errors %}
+      <div class="alert alert-danger" role="alert">
+        {{ ai_form.non_field_errors|striptags }}
+      </div>
+    {% endif %}
+
+    <div class="form-group">
+      <label for="{{ ai_form.meal_type.id_for_label }}">{{ ai_form.meal_type.label }}</label>
+      {{ ai_form.meal_type }}
+      {% if ai_form.meal_type.errors %}
+        <div class="field-error">{{ ai_form.meal_type.errors|striptags }}</div>
+      {% endif %}
+    </div>
+
+    <div class="form-group">
+      <label for="{{ ai_form.photo.id_for_label }}">{{ ai_form.photo.label }}</label>
+      <div class="camera-dropzone">
+        {{ ai_form.photo }}
+      </div>
+      <span class="help-text">Usa la cámara del celular o sube una foto JPG, PNG o WebP (máx. 5 MB).</span>
+      {% if ai_form.photo.errors %}
+        <div class="field-error">{{ ai_form.photo.errors|striptags }}</div>
+      {% endif %}
+    </div>
+
+    <div class="form-group">
+      <label for="{{ ai_form.description.id_for_label }}">{{ ai_form.description.label }}</label>
+      {{ ai_form.description }}
+      <span class="help-text">Si no indicas gramos exactos, estimamos con porciones típicas chilenas.</span>
+      {% if ai_form.description.errors %}
+        <div class="field-error">{{ ai_form.description.errors|striptags }}</div>
+      {% endif %}
+    </div>
+
+    <button type="submit" class="btn btn-primary btn-block">Analizar y guardar comida</button>
+  </form>
+</section>
+
+<section id="panel-manual" class="card {% if active_mode != 'manual' %}is-hidden{% endif %}">
+  <h2 class="card-title">Ingreso manual</h2>
+  <form method="post" novalidate>
+    {% csrf_token %}
+    <input type="hidden" name="action" value="manual">
+
+    {% if manual_form.non_field_errors %}
+      <div class="alert alert-danger" role="alert">
+        {{ manual_form.non_field_errors|striptags }}
+      </div>
+    {% endif %}
+
+    {% for field in manual_form %}
+      <div class="form-group">
+        <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+        {{ field }}
+        {% if field.errors %}
+          <div class="field-error">{{ field.errors|striptags }}</div>
+        {% endif %}
+      </div>
+    {% endfor %}
+
+    <button type="submit" class="btn btn-pine btn-block">Guardar comida manual</button>
+  </form>
+</section>
+
+<section class="card">
+  <h2 class="card-title">Opciones recomendadas ({{ profile.get_goal_display }})</h2>
+  <p class="page-subtitle" style="margin-bottom:12px;">
+    Comidas chilenas listas en 1 toque, pensadas para tu meta de {{ profile.daily_calorie_target }} kcal.
+  </p>
+  <div class="quick-grid">
+    {% for item in suggested_meals %}
+      <div class="quick-card">
+        <div class="quick-info">
+          <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:4px;">
+            <span class="badge badge-accent">{{ item.meal_type_label }}</span>
+            <span class="badge badge-pine">{{ item.tag }}</span>
+          </div>
+          <div class="quick-title">{{ item.dish_name }}</div>
+          <div class="quick-meta">
+            {{ item.calories }} kcal · P {{ item.protein_g }}g · C {{ item.carbs_g }}g · G {{ item.fat_g }}g
+          </div>
+        </div>
+        <form method="post" action="{% url 'core:meal_quick_add' item.slug %}" style="margin:0;">
+          {% csrf_token %}
+          <button type="submit" class="quick-btn">+ Agregar</button>
+        </form>
+      </div>
+    {% endfor %}
+  </div>
+</section>
+
+<script>
+function switchMealMode(mode) {
+  var isManual = mode === 'manual';
+  document.getElementById('panel-ai').classList.toggle('is-hidden', isManual);
+  document.getElementById('panel-manual').classList.toggle('is-hidden', !isManual);
+  document.getElementById('tab-ai').classList.toggle('is-active', !isManual);
+  document.getElementById('tab-manual').classList.toggle('is-active', isManual);
+}
+</script>
+{% endblock %}

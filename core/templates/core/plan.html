@@ -1,0 +1,126 @@
+{% extends 'core/base.html' %}
+
+{% block title %}Plan — KalixIA{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1 class="page-title">Tu Plan</h1>
+  <p class="page-subtitle">
+    Objetivo: <strong>{{ profile.get_goal_display }}</strong> · {{ profile.training_days }} días/semana · {{ profile.get_equipment_display }}
+  </p>
+</div>
+
+{% if plan.warning %}
+  <div class="alert alert-warning" role="alert">
+    <strong>Ojo con tu objetivo:</strong> {{ plan.warning }}
+    <div style="margin-top:10px;">
+      <a href="{% url 'core:onboarding' %}" class="btn btn-outline" style="min-height:42px; padding:6px 12px; font-size:0.88rem;">Ajustar objetivo en mi perfil</a>
+    </div>
+  </div>
+{% endif %}
+
+<section class="card card-pine">
+  <div class="stat-grid">
+    <div class="stat-box" style="background:rgba(255,255,255,0.78); border:1px solid #d1fae5;">
+      <div class="stat-val">{{ profile.daily_calorie_target }} kcal</div>
+      <div class="stat-label">Meta diaria (TDEE {{ profile.tdee }})</div>
+    </div>
+    <div class="stat-box" style="background:rgba(255,255,255,0.78); border:1px solid #d1fae5;">
+      <div class="stat-val">{{ profile.daily_protein_target_g }} g</div>
+      <div class="stat-label">Proteína (1,8 g/kg)</div>
+    </div>
+  </div>
+</section>
+
+<section class="card">
+  <h2 class="card-title">Tips según tu IMC ({{ profile.bmi }} · {{ profile.bmi_category_label }})</h2>
+  <ul style="margin:0; padding-left:20px; display:flex; flex-direction:column; gap:8px;">
+    {% for tip in plan.tips %}
+      <li>{{ tip }}</li>
+    {% endfor %}
+  </ul>
+</section>
+
+<section class="card">
+  <h2 class="card-title">Ideas de comidas para tu objetivo</h2>
+  <p class="page-subtitle" style="margin-bottom:12px;">
+    Opciones prácticas orientadas a <strong>{{ profile.get_goal_display|lower }}</strong>. Agrégalas a Hoy en 1 toque:
+  </p>
+  <div class="quick-grid">
+    {% for item in suggested_meals %}
+      <div class="quick-card">
+        <div class="quick-info">
+          <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:4px;">
+            <span class="badge badge-accent">{{ item.meal_type_label }}</span>
+            <span class="badge badge-pine">{{ item.tag }}</span>
+          </div>
+          <div class="quick-title">{{ item.dish_name }}</div>
+          <div class="quick-meta">{{ item.calories }} kcal · {{ item.protein_g }}g prot</div>
+        </div>
+        <form method="post" action="{% url 'core:meal_quick_add' item.slug %}" style="margin:0;">
+          {% csrf_token %}
+          <button type="submit" class="quick-btn">+ Hoy</button>
+        </form>
+      </div>
+    {% endfor %}
+  </div>
+</section>
+
+{% if plan.walking %}
+<section class="card" style="border-left:5px solid var(--accent);">
+  <h2 class="card-title">{{ plan.walking.title }}</h2>
+  <p style="margin:0 0 6px;"><strong>Meta sugerida:</strong> {{ plan.walking.target }}</p>
+  <p style="margin:0; color:var(--text-muted);">{{ plan.walking.details }}</p>
+</section>
+{% endif %}
+
+<section class="card">
+  <h2 class="card-title">Distribución semanal (Rutinas A / B)</h2>
+  {% for item in plan.schedule %}
+    <div class="schedule-row">
+      <strong>{{ item.day }}</strong>
+      <span class="badge {% if item.code == 'A' %}badge-pine{% else %}badge-accent{% endif %}">{{ item.label }}</span>
+    </div>
+  {% endfor %}
+</section>
+
+<section class="card">
+  <h2 class="card-title">Calentamiento (5 a 7 min)</h2>
+  <ul style="margin:0; padding-left:20px; display:flex; flex-direction:column; gap:6px;">
+    {% for step in plan.warmup %}
+      <li>{{ step }}</li>
+    {% endfor %}
+  </ul>
+</section>
+
+<section class="card">
+  <h2 class="card-title">Rutina A — Empuje, Cuádriceps y Core</h2>
+  {% for ex in plan.routine_a %}
+    <div class="exercise-item">
+      <div class="exercise-name">{{ ex.name }}</div>
+      <div class="exercise-meta">{{ ex.sets }} series × {{ ex.reps }} · Descanso: {{ ex.rest }}</div>
+      <div class="exercise-note">{{ ex.note }}</div>
+    </div>
+  {% endfor %}
+</section>
+
+<section class="card">
+  <h2 class="card-title">Rutina B — Cadena posterior y Brazos</h2>
+  {% for ex in plan.routine_b %}
+    <div class="exercise-item">
+      <div class="exercise-name">{{ ex.name }}</div>
+      <div class="exercise-meta">{{ ex.sets }} series × {{ ex.reps }} · Descanso: {{ ex.rest }}</div>
+      <div class="exercise-note">{{ ex.note }}</div>
+    </div>
+  {% endfor %}
+</section>
+
+<section class="card">
+  <h2 class="card-title">Cómo progresar semana a semana</h2>
+  <ul style="margin:0; padding-left:20px; display:flex; flex-direction:column; gap:6px;">
+    {% for rule in plan.progression %}
+      <li>{{ rule }}</li>
+    {% endfor %}
+  </ul>
+</section>
+{% endblock %}
