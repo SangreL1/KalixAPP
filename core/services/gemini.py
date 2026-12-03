@@ -75,15 +75,20 @@ def analyze_meal(description: str = '', image_file=None, meal_type_label: str = 
 
     parts = []
     prompt_context = (
-        'Eres un nutricionista práctico en Chile. Estima las calorías y macronutrientes '
-        'de la comida descrita o mostrada en la imagen. '
-        'Si no se indica cantidad exacta, usa porciones típicas chilenas '
-        '(por ejemplo: 1 marraqueta = 2 mitades, 1 plato de cazuela, 1 taza de té, '
-        '1 cucharada de palta, 1 empanada de horno mediana). '
-        'Responde EXCLUSIVAMENTE un objeto JSON válido con estas claves exactas: '
+        'Eres un nutricionista experto en alimentación chilena. Analiza la imagen y/o descripción '
+        'para estimar con precisión calorías y macronutrientes.\n'
+        'Reglas clave:\n'
+        '1. Si ves agua, té sin azúcar, café solo, mate sin azúcar o bebida zero/light, '
+        'es un alimento válido con 0 kcal (proteina_g: 0, carbos_g: 0, grasa_g: 0).\n'
+        '2. Si no se indica cantidad exacta, usa porciones estándar chilenas: '
+        '1 marraqueta entera = 2 mitades (~100 g, ~270 kcal), 1 hallulla (~90 g, ~260 kcal), '
+        '1 cucharada de palta (~30 g, ~50 kcal), 1 plato hondo de cazuela (~380-450 kcal), '
+        '1 empanada de horno mediana (~450-550 kcal), 1 completo italiano (~550-650 kcal).\n'
+        '3. Evalúa el tamaño del plato, aceites visibles, salsas, queso o acompañamientos en la foto.\n'
+        '4. Responde EXCLUSIVAMENTE un objeto JSON válido con estas claves exactas: '
         '{"plato": string, "kcal": integer, "proteina_g": number, '
-        '"carbos_g": number, "grasa_g": number, "comentario": string}. '
-        'El comentario debe ser breve (máximo 2 frases) y útil en español de Chile.'
+        '"carbos_g": number, "grasa_g": number, "comentario": string}.\n'
+        '5. En "comentario" da una observación práctica y amigable en español de Chile (máx. 2 frases).'
     )
     if meal_type_label:
         prompt_context += f' Momento del día: {meal_type_label}.'
@@ -186,8 +191,13 @@ def analyze_meal(description: str = '', image_file=None, meal_type_label: str = 
         )
 
     dish_name = str(parsed.get('plato') or clean_description or 'Comida estimada').strip()[:160]
-    calories = _to_non_negative_int(parsed.get('kcal'), default=0)
-    if calories <= 0:
+    raw_kcal = parsed.get('kcal')
+    if raw_kcal is None:
+        raise GeminiAnalysisError(
+            'No se pudieron estimar las calorías del plato. Agrega más detalle o ingrésalas manualmente.'
+        )
+    calories = _to_non_negative_int(raw_kcal, default=-1)
+    if calories < 0:
         raise GeminiAnalysisError(
             'No se pudieron estimar las calorías del plato. Agrega más detalle o ingrésalas manualmente.'
         )

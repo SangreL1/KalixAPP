@@ -131,7 +131,7 @@ class MealManualForm(forms.ModelForm):
         fields = ['meal_type', 'dish_name', 'calories', 'protein_g', 'carbs_g', 'fat_g', 'description']
         widgets = {
             'dish_name': forms.TextInput(attrs={'placeholder': 'Ej: Cazuela de pollo'}),
-            'calories': forms.NumberInput(attrs={'min': 1, 'max': 10000, 'inputmode': 'numeric', 'placeholder': '450'}),
+            'calories': forms.NumberInput(attrs={'min': 0, 'max': 10000, 'inputmode': 'numeric', 'placeholder': '450'}),
             'protein_g': forms.NumberInput(attrs={'min': 0, 'max': 1000, 'step': '0.1', 'inputmode': 'decimal'}),
             'carbs_g': forms.NumberInput(attrs={'min': 0, 'max': 1000, 'step': '0.1', 'inputmode': 'decimal'}),
             'fat_g': forms.NumberInput(attrs={'min': 0, 'max': 1000, 'step': '0.1', 'inputmode': 'decimal'}),
@@ -144,7 +144,7 @@ class MealEditForm(forms.ModelForm):
         model = MealEntry
         fields = ['meal_type', 'dish_name', 'calories', 'protein_g', 'carbs_g', 'fat_g', 'description', 'ai_comment']
         widgets = {
-            'calories': forms.NumberInput(attrs={'min': 1, 'max': 10000, 'inputmode': 'numeric'}),
+            'calories': forms.NumberInput(attrs={'min': 0, 'max': 10000, 'inputmode': 'numeric'}),
             'protein_g': forms.NumberInput(attrs={'min': 0, 'max': 1000, 'step': '0.1', 'inputmode': 'decimal'}),
             'carbs_g': forms.NumberInput(attrs={'min': 0, 'max': 1000, 'step': '0.1', 'inputmode': 'decimal'}),
             'fat_g': forms.NumberInput(attrs={'min': 0, 'max': 1000, 'step': '0.1', 'inputmode': 'decimal'}),

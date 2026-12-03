@@ -148,6 +148,30 @@ class GeminiServiceTests(TestCase):
         self.assertEqual(len(parts), 2)
         self.assertEqual(parts[1]['inline_data']['mime_type'], 'image/jpeg')
 
+    @override_settings(GEMINI_API_KEY='fake-key', GEMINI_MODEL='gemini-2.5-flash')
+    @patch('core.services.gemini.requests.post')
+    def test_zero_calorie_drink_like_water_is_accepted(self, mock_post):
+        mock_resp = MagicMock()
+        mock_resp.status_code = 200
+        mock_resp.json.return_value = {
+            'candidates': [{
+                'content': {
+                    'parts': [{
+                        'text': (
+                            '{"plato": "Vaso de agua", "kcal": 0, '
+                            '"proteina_g": 0, "carbos_g": 0, "grasa_g": 0, '
+                            '"comentario": "Excelente hidratación sin calorías."}'
+                        )
+                    }]
+                }
+            }]
+        }
+        mock_post.return_value = mock_resp
+
+        result = analyze_meal(description='Un vaso de agua')
+        self.assertEqual(result['dish_name'], 'Vaso de agua')
+        self.assertEqual(result['calories'], 0)
+
 
 class AppFlowTests(TestCase):
     def test_full_user_flow_and_isolation(self):

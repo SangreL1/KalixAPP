@@ -230,7 +230,7 @@ class MealEntry(models.Model):
     description = models.TextField('Descripción', blank=True)
     calories = models.PositiveIntegerField(
         'Calorías (kcal)',
-        validators=[MinValueValidator(1), MaxValueValidator(10000)],
+        validators=[MinValueValidator(0), MaxValueValidator(10000)],
     )
     protein_g = models.DecimalField(
         'Proteína (g)',
