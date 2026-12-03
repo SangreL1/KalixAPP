@@ -127,7 +127,13 @@ def analyze_meal(description: str = '', image_file=None, meal_type_label: str = 
     }
 
     models_to_try = [model]
-    for fallback in ('gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-flash-latest'):
+    for fallback in (
+        'gemini-2.5-flash',
+        'gemini-2.5-flash-lite',
+        'gemini-flash-latest',
+        'gemini-flash-lite-latest',
+        'gemini-3-flash-preview',
+    ):
         if fallback not in models_to_try:
             models_to_try.append(fallback)
 
