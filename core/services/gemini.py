@@ -127,7 +127,7 @@ def analyze_meal(description: str = '', image_file=None, meal_type_label: str = 
     }
 
     models_to_try = [model]
-    for fallback in ('gemini-2.5-flash', 'gemini-flash-latest'):
+    for fallback in ('gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-flash-latest'):
         if fallback not in models_to_try:
             models_to_try.append(fallback)
 
@@ -145,7 +145,7 @@ def analyze_meal(description: str = '', image_file=None, meal_type_label: str = 
                 'No pudimos conectarnos con Gemini por un error de red. Revisa tu conexión o ingresa los datos manualmente.'
             ) from exc
 
-        if response.status_code != 404:
+        if response.status_code not in (404, 500, 502, 503, 504):
             break
 
     if response.status_code in (401, 403):
@@ -155,6 +155,10 @@ def analyze_meal(description: str = '', image_file=None, meal_type_label: str = 
     if response.status_code == 429:
         raise GeminiAnalysisError(
             'Se alcanzó el límite temporal de consultas gratuitas de Gemini. Espera un momento o usa el ingreso manual.'
+        )
+    if response.status_code in (502, 503, 504):
+        raise GeminiAnalysisError(
+            'El servicio de Gemini está temporalmente saturado (503). Intenta de nuevo en unos segundos o usa el ingreso manual.'
         )
     if response.status_code >= 400:
         raise GeminiAnalysisError(
